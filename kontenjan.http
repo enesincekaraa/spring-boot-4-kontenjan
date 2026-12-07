@@ -1,0 +1,38 @@
+@host = http://localhost:8080
+
+### Varsayılan v1
+GET {{host}}/api/atolyeler/1
+
+### v2 ile kalan koltuk
+GET {{host}}/api/atolyeler/1
+API-Version: 2
+
+### Ortam değişkenlerini IntelliJ çalıştırma ortamında tanımlayın
+GET {{host}}/api/oturum/csrf
+Authorization: Basic katilimci {{$env.KONTENJAN_PAROLA}}
+
+> {%
+    client.test("CSRF belirteci alındı", () => client.assert(response.status === 200));
+    client.global.set("csrfToken", response.body.token);
+%}
+
+### Aynı HTTP Client oturumunda kayıt oluştur
+POST {{host}}/api/atolyeler/1/kayitlar
+Authorization: Basic katilimci {{$env.KONTENJAN_PAROLA}}
+Content-Type: application/json
+X-CSRF-TOKEN: {{csrfToken}}
+
+{"adet": 1}
+
+> {%
+    if (response.status === 201) {
+        client.global.set("kayitYolu", response.headers.valueOf("Location"));
+    }
+%}
+
+### Kaydı sahibi olarak oku
+GET {{host}}{{kayitYolu}}
+Authorization: Basic katilimci {{$env.KONTENJAN_PAROLA}}
+
+### Sağlık
+GET {{host}}/actuator/health
